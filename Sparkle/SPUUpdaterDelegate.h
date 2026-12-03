@@ -324,6 +324,14 @@ NS_SWIFT_UI_ACTOR @protocol SPUUpdaterDelegate <NSObject>
 - (void)updater:(SPUUpdater *)updater willExtractUpdate:(SUAppcastItem *)item;
 
 /**
+ * Provides the independently authenticated SHA-256 of the selected download.
+ * When implemented, returning anything other than a 32-byte SHA-256 aborts
+ * the update. Sparkle verifies the digest and appcast length in its installer
+ * process before opening the download for extraction.
+ */
+- (nullable NSData *)updater:(SPUUpdater *)updater expectedArchiveSHA256ForUpdate:(SUAppcastItem *)item;
+
+/**
  Called immediately after extracting the specified downloaded update.
  
  @param updater The SUUpdater instance.

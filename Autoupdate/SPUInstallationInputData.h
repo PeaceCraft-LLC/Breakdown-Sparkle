@@ -24,7 +24,7 @@ SPU_OBJC_DIRECT_MEMBERS @interface SPUInstallationInputData : NSObject <NSSecure
  * expectedVersion - optional expected version of the new update
  * expectedContentLength - optional expected content length of the new download archive
  */
-- (instancetype)initWithRelaunchPath:(NSString *)relaunchPath hostBundlePath:(NSString *)hostBundlePath updateURLBookmarkData:(NSData *)updateURLBookmarkData installationType:(NSString *)installationType signatures:(SUSignatures * _Nullable)signatures decryptionPassword:(nullable NSString *)decryptionPassword expectedVersion:(NSString *)expectedVersion expectedContentLength:(uint64_t)expectedContentLength;
+- (instancetype)initWithRelaunchPath:(NSString *)relaunchPath hostBundlePath:(NSString *)hostBundlePath updateURLBookmarkData:(NSData *)updateURLBookmarkData installationType:(NSString *)installationType signatures:(SUSignatures * _Nullable)signatures decryptionPassword:(nullable NSString *)decryptionPassword expectedVersion:(NSString *)expectedVersion expectedContentLength:(uint64_t)expectedContentLength expectedArchiveSHA256:(nullable NSData *)expectedArchiveSHA256;
 
 @property (nonatomic, copy, readonly) NSString *relaunchPath;
 @property (nonatomic, copy, readonly) NSString *hostBundlePath;
@@ -34,6 +34,7 @@ SPU_OBJC_DIRECT_MEMBERS @interface SPUInstallationInputData : NSObject <NSSecure
 @property (nonatomic, copy, readonly, nullable) NSString *decryptionPassword;
 @property (nonatomic, copy, readonly, nullable) NSString *expectedVersion;
 @property (nonatomic, readonly) uint64_t expectedContentLength;
+@property (nonatomic, copy, readonly, nullable) NSData *expectedArchiveSHA256;
 
 @end
 

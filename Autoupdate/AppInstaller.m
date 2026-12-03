@@ -17,6 +17,8 @@
 #import "SPUMessageTypes.h"
 #import "SPUSecureCoding.h"
 #import "SPUInstallationInputData.h"
+#import <CommonCrypto/CommonDigest.h>
+#include <stdio.h>
 #import "SUUnarchiver.h"
 #import "SUFileManager.h"
 #import "SPUInstallationInfo.h"
@@ -239,6 +241,34 @@ static const NSTimeInterval SUDisplayProgressTimeDelay = 0.7;
             [self cleanupAndExitWithStatus:EXIT_FAILURE error:[NSError errorWithDomain:SUSparkleErrorDomain code:SPUInstallerError userInfo:@{ NSLocalizedDescriptionKey: @"Timeout: agent connection was never initiated" }]];
         }
     });
+}
+
+static BOOL SUArchiveMatchesDigest(NSURL *archiveURL, uint64_t expectedLength, NSData *expectedSHA256)
+{
+    if (expectedSHA256.length != CC_SHA256_DIGEST_LENGTH || expectedLength == 0) {
+        return NO;
+    }
+
+    FILE *archive = fopen(archiveURL.fileSystemRepresentation, "rb");
+    if (archive == NULL) {
+        return NO;
+    }
+
+    CC_SHA256_CTX context;
+    CC_SHA256_Init(&context);
+    unsigned char buffer[65536];
+    uint64_t remaining = expectedLength;
+    size_t count;
+    while ((count = fread(buffer, 1, sizeof(buffer), archive)) != 0 && count <= remaining) {
+        CC_SHA256_Update(&context, buffer, (CC_LONG)count);
+        remaining -= count;
+    }
+    BOOL lengthMatches = count == 0 && remaining == 0 && !ferror(archive);
+    fclose(archive);
+
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256_Final(digest, &context);
+    return lengthMatches && [expectedSHA256 isEqualToData:[NSData dataWithBytes:digest length:sizeof(digest)]];
 }
 
 - (void)extractAndInstallUpdate SPU_OBJC_DIRECT
@@ -594,6 +624,15 @@ static const NSTimeInterval SUDisplayProgressTimeDelay = 0.7;
             self->_host = [[SUHost alloc] initWithBundle:hostBundle];
             self->_verifierInformation = [[SPUVerifierInformation alloc] initWithExpectedVersion:installationData.expectedVersion expectedContentLength:installationData.expectedContentLength];
             
+            NSData *expectedSHA256 = installationData.expectedArchiveSHA256;
+            BOOL digestRequired = [hostBundle objectForInfoDictionaryKey:@"BreakdownUpdateMLDSAPublicKey"] != nil;
+            if ((digestRequired || expectedSHA256 != nil) &&
+                !SUArchiveMatchesDigest(downloadDestinationURL, installationData.expectedContentLength, expectedSHA256)) {
+                SULog(SULogLevelError, @"Downloaded archive does not match the authenticated release digest.");
+                [self cleanupAndExitWithStatus:EXIT_FAILURE error:[NSError errorWithDomain:SUSparkleErrorDomain code:SUValidationError userInfo:@{ NSLocalizedDescriptionKey: @"Update validation was a failure" }]];
+                return;
+            }
+
             [self extractAndInstallUpdate];
         });
     } else if (identifier == SPUSentUpdateAppcastItemData) {
