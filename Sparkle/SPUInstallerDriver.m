@@ -62,6 +62,7 @@
     id<SUInstallerConnectionProtocol> _installerConnection;
     SUAppcastItem *_updateItem;
     NSData *_updateURLBookmarkData;
+    NSData *_expectedArchiveSHA256;
     NSError *_installerError;
     
     __weak id _updater;
@@ -219,6 +220,17 @@
 {
     _updateItem = downloadedUpdate.updateItem;
     _updateURLBookmarkData = downloadedUpdate.downloadBookmarkData;
+    _expectedArchiveSHA256 = nil;
+
+    SPUUpdater *updater = _updater;
+    id<SPUUpdaterDelegate> updaterDelegate = _updaterDelegate;
+    if (updater != nil && [updaterDelegate respondsToSelector:@selector(updater:expectedArchiveSHA256ForUpdate:)]) {
+        _expectedArchiveSHA256 = [[updaterDelegate updater:updater expectedArchiveSHA256ForUpdate:_updateItem] copy];
+        if (_expectedArchiveSHA256.length != 32 || _updateItem.contentLength == 0) {
+            completionHandler([NSError errorWithDomain:SUSparkleErrorDomain code:SUValidationError userInfo:nil]);
+            return;
+        }
+    }
     
     _currentStage = SPUInstallerNotStarted;
     
@@ -261,7 +273,7 @@
     
     id<SPUInstallerDriverDelegate> delegate = _delegate;
     
-    SPUInstallationInputData *installationData = [[SPUInstallationInputData alloc] initWithRelaunchPath:pathToRelaunch hostBundlePath:_host.bundlePath updateURLBookmarkData:_updateURLBookmarkData installationType:_updateItem.installationType signatures:_updateItem.signatures decryptionPassword:decryptionPassword expectedVersion:_updateItem.versionString expectedContentLength:_updateItem.contentLength];
+    SPUInstallationInputData *installationData = [[SPUInstallationInputData alloc] initWithRelaunchPath:pathToRelaunch hostBundlePath:_host.bundlePath updateURLBookmarkData:_updateURLBookmarkData installationType:_updateItem.installationType signatures:_updateItem.signatures decryptionPassword:decryptionPassword expectedVersion:_updateItem.versionString expectedContentLength:_updateItem.contentLength expectedArchiveSHA256:_expectedArchiveSHA256];
     
     NSData *archivedData = SPUArchiveRootObjectSecurely(installationData);
     if (archivedData == nil) {

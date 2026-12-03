@@ -20,6 +20,7 @@ static NSString *SUDecryptionPasswordKey = @"SUDecryptionPassword";
 static NSString *SUInstallationTypeKey = @"SUInstallationType";
 static NSString *SUExpectedVersionKey = @"SUExpectedVersion";
 static NSString *SUExpectedContentLength = @"SUExpectedContentLength";
+static NSString *SUExpectedArchiveSHA256 = @"SUExpectedArchiveSHA256";
 
 @implementation SPUInstallationInputData
 
@@ -31,8 +32,9 @@ static NSString *SUExpectedContentLength = @"SUExpectedContentLength";
 @synthesize installationType = _installationType;
 @synthesize expectedVersion = _expectedVersion;
 @synthesize expectedContentLength = _expectedContentLength;
+@synthesize expectedArchiveSHA256 = _expectedArchiveSHA256;
 
-- (instancetype)initWithRelaunchPath:(NSString *)relaunchPath hostBundlePath:(NSString *)hostBundlePath updateURLBookmarkData:(NSData *)updateURLBookmarkData installationType:(NSString *)installationType signatures:(SUSignatures * _Nullable)signatures decryptionPassword:(nullable NSString *)decryptionPassword expectedVersion:(nonnull NSString *)expectedVersion expectedContentLength:(uint64_t)expectedContentLength
+- (instancetype)initWithRelaunchPath:(NSString *)relaunchPath hostBundlePath:(NSString *)hostBundlePath updateURLBookmarkData:(NSData *)updateURLBookmarkData installationType:(NSString *)installationType signatures:(SUSignatures * _Nullable)signatures decryptionPassword:(nullable NSString *)decryptionPassword expectedVersion:(nonnull NSString *)expectedVersion expectedContentLength:(uint64_t)expectedContentLength expectedArchiveSHA256:(nullable NSData *)expectedArchiveSHA256
 {
     self = [super init];
     if (self != nil) {
@@ -48,6 +50,7 @@ static NSString *SUExpectedContentLength = @"SUExpectedContentLength";
         
         _expectedVersion = [expectedVersion copy];
         _expectedContentLength = expectedContentLength;
+        _expectedArchiveSHA256 = [expectedArchiveSHA256 copy];
     }
     return self;
 }
@@ -84,7 +87,7 @@ static NSString *SUExpectedContentLength = @"SUExpectedContentLength";
     NSString *expectedVersion = [decoder decodeObjectOfClass:[NSString class] forKey:SUExpectedVersionKey];
     uint64_t expectedContentLength = (uint64_t)[decoder decodeInt64ForKey:SUExpectedContentLength];
     
-    return [self initWithRelaunchPath:relaunchPath hostBundlePath:hostBundlePath updateURLBookmarkData:updateURLBookmarkData installationType:installationType signatures:signatures decryptionPassword:decryptionPassword expectedVersion:expectedVersion expectedContentLength:expectedContentLength];
+    return [self initWithRelaunchPath:relaunchPath hostBundlePath:hostBundlePath updateURLBookmarkData:updateURLBookmarkData installationType:installationType signatures:signatures decryptionPassword:decryptionPassword expectedVersion:expectedVersion expectedContentLength:expectedContentLength expectedArchiveSHA256:[decoder decodeObjectOfClass:[NSData class] forKey:SUExpectedArchiveSHA256]];
 }
 
 - (void)encodeWithCoder:(NSCoder *)coder
@@ -101,6 +104,9 @@ static NSString *SUExpectedContentLength = @"SUExpectedContentLength";
         [coder encodeObject:_expectedVersion forKey:SUExpectedVersionKey];
     }
     [coder encodeInt64:(int64_t)_expectedContentLength forKey:SUExpectedContentLength];
+    if (_expectedArchiveSHA256 != nil) {
+        [coder encodeObject:_expectedArchiveSHA256 forKey:SUExpectedArchiveSHA256];
+    }
 }
 
 + (BOOL)supportsSecureCoding
